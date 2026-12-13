@@ -154,8 +154,11 @@ export class BlogService {
 
   /** Authors delete their own post; buddies and up hide (or unhide) anyone's. */
   async remove(userId: string, slug: string): Promise<void> {
-    const post = await this.mustFind(slug);
+    // Not mustFind: an author can still delete their own post after it was hidden.
+    const post = await this.repo.findBySlug(slug);
+    if (!post) throw new NotFoundError("Post not found.");
     if (post.authorId === userId) return this.repo.deletePost(post.id);
+    if (post.status !== "published") throw new NotFoundError("Post not found.");
     if (!(await this.isModerator(userId))) throw new ForbiddenError("You can't remove this post.");
     await this.repo.setPostStatus(post.id, "hidden");
   }
