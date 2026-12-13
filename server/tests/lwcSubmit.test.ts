@@ -45,6 +45,13 @@ describe("LWC submissions (server sandbox)", () => {
     expect((await none.service.submitLwc("u", "lwc-star-rating", files)).status).toBe("wrong_answer"); // zero tests never passes
   });
 
+  it("refuses unknown files and oversized ones before anything is recorded", async () => {
+    const { service, subs } = setup(() => ({ tests: [] }));
+    await expect(service.submitLwc("u", "lwc-click-counter", { ...files, "../x": "" })).rejects.toThrow(/only these files/);
+    await expect(service.submitLwc("u", "lwc-click-counter", { ...files, js: "x".repeat(50_001) })).rejects.toThrow(/longer than/);
+    expect(await subs.progress("u")).toEqual(new Map());
+  });
+
   it("only LWC problems; unavailable without the sandbox", async () => {
     const { service } = setup(() => ({ tests: [] }));
     await expect(service.submitLwc("u", "text-utils", files)).rejects.toThrow(/Only LWC/);

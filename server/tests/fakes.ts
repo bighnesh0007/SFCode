@@ -135,9 +135,12 @@ export class MemorySubmissionRepository implements ChallengeSubmissionRepository
 
 /** In-memory purchases and equipped items. */
 export class MemoryStore implements StoreRepository {
-  rows: { userId: string; itemId: string; price: number }[] = [];
+  rows: { userId: string; itemId: string; price: number; day?: string }[] = [];
   owned(userId: string) {
     return Promise.resolve(this.rows.filter((r) => r.userId === userId).map((r) => r.itemId));
+  }
+  freezeDays(userId: string) {
+    return Promise.resolve(this.rows.filter((r) => r.userId === userId && r.itemId.startsWith("streak-freeze-")).map((r) => r.day ?? "1970-01-01"));
   }
   spent(userId: string) {
     return Promise.resolve(this.rows.filter((r) => r.userId === userId).reduce((n, r) => n + r.price, 0));
@@ -148,13 +151,17 @@ export class MemoryStore implements StoreRepository {
     this.rows.push({ userId, itemId, price });
     return "bought";
   }
-  equipped() {
-    return Promise.resolve(new Map<string, Record<string, string>>());
+  worn = new Map<string, Record<string, string>>();
+  equipped(userIds: string[]) {
+    return Promise.resolve(new Map([...this.worn].filter(([u]) => userIds.includes(u))));
   }
-  equip() {
+  equip(userId: string, slot: string, itemId: string) {
+    this.worn.set(userId, { ...(this.worn.get(userId) ?? {}), [slot]: itemId });
     return Promise.resolve();
   }
-  unequip() {
+  unequip(userId: string, slot: string, itemId: string) {
+    const mine = this.worn.get(userId);
+    if (mine?.[slot] === itemId) this.worn.set(userId, Object.fromEntries(Object.entries(mine).filter(([s]) => s !== slot)));
     return Promise.resolve();
   }
   ownerCounts() {

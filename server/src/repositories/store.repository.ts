@@ -1,5 +1,5 @@
 /** Purchases and equipped cosmetics. */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import type { PgDatabase } from "../data/postgres/client.ts";
 import { storePurchases, userEquipped } from "../data/postgres/schema.ts";
 
@@ -7,6 +7,8 @@ export type PurchaseOutcome = "bought" | "owned" | "insufficient";
 
 export interface StoreRepository {
   owned(userId: string): Promise<string[]>;
+  /** The UTC purchase day (YYYY-MM-DD) of each Streak Freeze the user bought. */
+  freezeDays(userId: string): Promise<string[]>;
   spent(userId: string): Promise<number>;
   /**
    * Buys if `earned - spent >= price`, atomically. A per-user advisory lock
@@ -16,7 +18,8 @@ export interface StoreRepository {
   purchase(userId: string, itemId: string, price: number, earned: number): Promise<PurchaseOutcome>;
   equipped(userIds: string[]): Promise<Map<string, Record<string, string>>>;
   equip(userId: string, slot: string, itemId: string): Promise<void>;
-  unequip(userId: string, slot: string): Promise<void>;
+  /** Takes `itemId` off; a different item worn in its slot stays on. */
+  unequip(userId: string, slot: string, itemId: string): Promise<void>;
   /** How many people own each item. */
   ownerCounts(): Promise<Map<string, number>>;
 }
@@ -26,6 +29,14 @@ export class PgStoreRepository implements StoreRepository {
 
   async owned(userId: string): Promise<string[]> {
     return (await this.db.select({ id: storePurchases.itemId }).from(storePurchases).where(eq(storePurchases.userId, userId))).map((r) => r.id);
+  }
+
+  async freezeDays(userId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ day: sql<string>`to_char(${storePurchases.purchasedAt} at time zone 'UTC', 'YYYY-MM-DD')` })
+      .from(storePurchases)
+      .where(and(eq(storePurchases.userId, userId), like(storePurchases.itemId, "streak-freeze-%")));
+    return rows.map((r) => r.day);
   }
 
   async spent(userId: string): Promise<number> {
@@ -58,8 +69,8 @@ export class PgStoreRepository implements StoreRepository {
     await this.db.insert(userEquipped).values({ userId, slot, itemId }).onConflictDoUpdate({ target: [userEquipped.userId, userEquipped.slot], set: { itemId } });
   }
 
-  async unequip(userId: string, slot: string): Promise<void> {
-    await this.db.delete(userEquipped).where(and(eq(userEquipped.userId, userId), eq(userEquipped.slot, slot)));
+  async unequip(userId: string, slot: string, itemId: string): Promise<void> {
+    await this.db.delete(userEquipped).where(and(eq(userEquipped.userId, userId), eq(userEquipped.slot, slot), eq(userEquipped.itemId, itemId)));
   }
 
   async ownerCounts(): Promise<Map<string, number>> {

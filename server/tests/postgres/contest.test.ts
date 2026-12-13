@@ -138,6 +138,19 @@ describe.skipIf(!safe)("Contests and store on Postgres", () => {
     expect(await repo.spent("dave")).toBe(30);
   });
 
+  it("freeze purchase days, and unequip only removes the named item", async () => {
+    const repo = new PgStoreRepository(db);
+    await repo.purchase("erin", "streak-freeze-1", 0, 0);
+    await repo.purchase("erin", "frame-sky", 0, 0);
+    await db.execute(sql`UPDATE store_purchases SET purchased_at = '2026-03-04T23:30:00Z' WHERE item_id = 'streak-freeze-1'`);
+    expect(await repo.freezeDays("erin")).toEqual(["2026-03-04"]);
+    await repo.equip("erin", "frame", "frame-gold");
+    await repo.unequip("erin", "frame", "frame-sky");
+    expect((await repo.equipped(["erin"])).get("erin")).toEqual({ frame: "frame-gold" });
+    await repo.unequip("erin", "frame", "frame-gold");
+    expect((await repo.equipped(["erin"])).get("erin")).toBeUndefined();
+  });
+
   it("prizes add to the wallet; concurrent buys never overspend", async () => {
     const { c, start } = await liveContest();
     clock.advance(61 * MIN);

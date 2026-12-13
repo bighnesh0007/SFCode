@@ -91,6 +91,12 @@ describe.skipIf(!safe)("BlogService on Postgres", () => {
     await expect(blog.setHidden("bob", p.slug, false)).rejects.toMatchObject({ status: 403 });
     await blog.setHidden("mod", p.slug, false);
     expect((await blog.get(p.slug, "alice")).status).toBe("published");
+
+    // Once hidden, others can't touch it, but its author can still delete it.
+    await blog.setHidden("mod", p.slug, true);
+    await expect(blog.remove("bob", p.slug)).rejects.toMatchObject({ status: 404 });
+    await blog.remove("alice", p.slug);
+    await expect(blog.get(p.slug, "mod")).rejects.toMatchObject({ status: 404 });
   });
 
   it("the moderation queue lists hidden and visible posts and comments; comments can be restored", async () => {

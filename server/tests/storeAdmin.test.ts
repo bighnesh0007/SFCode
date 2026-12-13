@@ -62,3 +62,15 @@ describe("store administration", () => {
     await expect(store.setItem("boss", ITEM.id, { price: 1.5, retired: false })).rejects.toThrow(/whole number/);
   });
 });
+
+describe("equipping", () => {
+  it("taking off an item that isn't worn leaves the worn one in its slot", async () => {
+    const { store } = setup();
+    await store.buy("u1", "frame-sky");
+    await store.buy("u1", "frame-gold");
+    await store.equip("u1", "frame-gold", true);
+    const view = await store.equip("u1", "frame-sky", false);
+    expect(view.items.find((i) => i.id === "frame-gold")).toMatchObject({ equipped: true });
+    expect((await store.equip("u1", "frame-gold", false)).items.find((i) => i.id === "frame-gold")).toMatchObject({ equipped: false });
+  });
+});

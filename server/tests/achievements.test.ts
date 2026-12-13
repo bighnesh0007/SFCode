@@ -24,6 +24,19 @@ describe("streaks", () => {
     expect(streaks(["2026-01-01", "2026-01-02"], "2026-01-04", 1)).toMatchObject({ current: 2, freezesUsed: 1 });
   });
 
+  it("a spent freeze stays spent after the streak it saved breaks", () => {
+    // Freeze saved Jan 4th; the run broke on the 8th–9th; a new run has a gap on the 12th.
+    const days = ["2026-01-03", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-10", "2026-01-11", "2026-01-13"];
+    expect(streaks(days, "2026-01-13", ["2026-01-01"])).toMatchObject({ current: 1, freezesUsed: 1 });
+    expect(streaks(days, "2026-01-13", ["2026-01-01", "2026-01-01"])).toMatchObject({ current: 3, freezesUsed: 2 });
+  });
+
+  it("a freeze only covers a miss up to the day before it was bought", () => {
+    const days = ["2026-01-01", "2026-01-03"];
+    expect(streaks(days, "2026-01-03", ["2026-01-03"])).toMatchObject({ current: 2, freezesUsed: 1 }); // bought the day after the miss
+    expect(streaks(days, "2026-01-03", ["2026-01-04"])).toMatchObject({ current: 1, freezesUsed: 0 }); // bought later: no retroactive repair
+  });
+
   it("handles month and year boundaries", () => {
     expect(streaks(["2025-12-31", "2026-01-01"], "2026-01-01").current).toBe(2);
     expect(streaks(["2026-02-28", "2026-03-01"], "2026-03-01").current).toBe(2);

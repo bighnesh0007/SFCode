@@ -46,6 +46,24 @@ describe("points table", () => {
     expect((await svc.table()).points("soql", "Hard")).toBe(5);
   });
 
+  it("an edit never changes the coins of solves made before it", async () => {
+    const repo = new MemorySettings();
+    repo.rows.set("points", { ...DEFAULT_POINTS, cutover: "2026-11-13T00:00:00Z" });
+    let now = Date.parse("2026-12-01T00:00:00Z");
+    const svc = new PointsService(repo, admins(["boss"]), () => now);
+    const before = new Date("2026-11-20T00:00:00Z");
+    const was = (await svc.table()).coins("apex", "Medium", before);
+    await svc.update("boss", { matrix: DEFAULT_POINTS.matrix, coinsPerPoint: 1 });
+    now = Date.parse("2026-12-05T00:00:00Z");
+    await svc.update("boss", { matrix: { ...DEFAULT_POINTS.matrix, apex: { Easy: 1, Medium: 1, Hard: 1 } }, coinsPerPoint: 1 });
+    // A fresh service reads the history back from storage.
+    const t = await new PointsService(repo, admins([])).table();
+    expect(t.coins("apex", "Medium", before)).toBe(was);
+    expect(t.coins("apex", "Medium", new Date("2026-12-03T00:00:00Z"))).toBe(6);
+    expect(t.coins("apex", "Medium", new Date("2026-12-06T00:00:00Z"))).toBe(1);
+    expect(t.points("apex", "Medium")).toBe(1); // the leaderboard uses the current table
+  });
+
   it("the schema rejects missing tracks, negatives and silly values", () => {
     expect(pointsMatrixSchema.safeParse(DEFAULT_POINTS.matrix).success).toBe(true);
     const noLwc: Record<string, unknown> = { ...DEFAULT_POINTS.matrix };
