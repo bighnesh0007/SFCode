@@ -28,6 +28,16 @@ export default function TeamPage({ params }: { params: Promise<{ slug: string }>
   }, [getToken, slug]);
   useEffect(load, [load, isSignedIn]);
 
+  async function leave() {
+    if (!confirm(team?.owner ? "Close this team for everyone?" : "Leave this team?")) return;
+    try {
+      await leaveTeam(await getToken(), slug);
+      router.push("/teams");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't leave the team.");
+    }
+  }
+
   async function act(fn: (t: string | null) => Promise<TeamView>) {
     try {
       setTeam(await fn(await getToken()));
@@ -44,7 +54,7 @@ export default function TeamPage({ params }: { params: Promise<{ slug: string }>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
         <span className="text-sm text-muted-foreground">{team.members.length} members</span>
-        <Button size="sm" variant="ghost" className="ml-auto" onClick={async () => { if (!confirm(team.owner ? "Close this team for everyone?" : "Leave this team?")) return; await leaveTeam(await getToken(), slug); router.push("/teams"); }}>
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void leave()}>
           {team.owner ? "Close team" : "Leave"}
         </Button>
       </div>

@@ -41,7 +41,10 @@ export default function ContestPage({ params }: { params: Promise<{ slug: string
   const load = useCallback(() => {
     getToken()
       .then((t) => getContest(t, slug))
-      .then(setContest)
+      .then((c) => {
+        setContest(c);
+        setError(null);
+      })
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Could not load the contest."));
   }, [getToken, slug]);
 
@@ -50,8 +53,13 @@ export default function ContestPage({ params }: { params: Promise<{ slug: string
   // Refresh standings while live, and once the phase flips.
   const phaseEdge = contest ? (contest.phase === "upcoming" ? Date.parse(contest.startsAt) : contest.phase === "live" ? Date.parse(contest.endsAt) : null) : null;
   const crossed = phaseEdge !== null && now >= phaseEdge;
+  // Until the server agrees the phase changed (its clock may be a little
+  // behind this browser's): retry, or the page sits at 00:00 with problems hidden.
   useEffect(() => {
-    if (crossed) load();
+    if (!crossed) return;
+    load();
+    const t = setInterval(load, 5_000);
+    return () => clearInterval(t);
   }, [crossed, load]);
   useEffect(() => {
     if (contest?.phase !== "live") return;
