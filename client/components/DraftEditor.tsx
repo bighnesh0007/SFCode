@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Eye, Loader2, Plus, Send, ShieldCheck, Trash2, XCircle } from "lucide-react";
 import { useAuthState } from "@/components/auth";
@@ -28,17 +28,24 @@ export function DraftEditor({ id }: { id: string }) {
   const [preview, setPreview] = useState(false);
   const [learnerView, setLearnerView] = useState(false);
 
-  const load = useCallback(() => {
+  // Read by the background poll without restarting it.
+  const dirtyRef = useRef(false);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+  /** `poll`: a background refresh for the check's status, which keeps unsaved edits. */
+  const load = useCallback((poll = false) => {
     getToken()
       .then((t) => getDraft(t, id))
       .then((d) => {
         setDraft(d);
+        if (poll && dirtyRef.current) return;
         setContent(d.content);
         setDirty(false);
       })
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : "Could not load the draft."));
   }, [getToken, id]);
-  useEffect(load, [load, isSignedIn]);
+  useEffect(() => load(), [load, isSignedIn]);
 
   // Don't lose work: warn before leaving with unsaved edits.
   useEffect(() => {
@@ -52,7 +59,7 @@ export function DraftEditor({ id }: { id: string }) {
   const running = draft?.check?.status === "running";
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(load, 4000);
+    const t = setInterval(() => load(true), 4000);
     return () => clearInterval(t);
   }, [running, load]);
 

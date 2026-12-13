@@ -11,7 +11,7 @@ import { getMock, gradeMock, type MockExam, type MockResult } from "@/lib/certif
 import { cn } from "@/lib/utils";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
-type Phase = { kind: "intro" } | { kind: "running"; endsAt: number } | { kind: "grading" } | { kind: "done"; result: MockResult; usedMs: number };
+type Phase = { kind: "intro" } | { kind: "running"; endsAt: number } | { kind: "grading" } | { kind: "failed"; message: string } | { kind: "done"; result: MockResult; usedMs: number };
 
 function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -53,7 +53,8 @@ export function MockExamSession({ exam }: { exam: string }) {
       setPhase({ kind: "done", result, usedMs: Date.now() - startedAt.current });
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not grade the exam.");
+      // Keep the answers: a failed grade can be retried (time is up, so they stay locked).
+      setPhase({ kind: "failed", message: err instanceof ApiError ? err.message : "Could not grade the exam." });
     }
   }, [answers, exam, getToken, mock]);
 
@@ -185,9 +186,14 @@ export function MockExamSession({ exam }: { exam: string }) {
         </span>
         <Button size="sm" disabled={phase.kind === "grading"} onClick={confirmSubmit}>
           {phase.kind === "grading" && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-          Submit
+          {phase.kind === "failed" ? "Try again" : "Submit"}
         </Button>
       </div>
+      {phase.kind === "failed" && (
+        <p role="alert" className="-mt-4 mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {phase.message} Your answers are kept; press Try again to submit them.
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_15rem]">
         {q && (

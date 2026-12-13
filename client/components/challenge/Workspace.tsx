@@ -121,10 +121,15 @@ export function Workspace({ challenge, backHref, lessons }: { challenge: Challen
   const running = submission?.status === "running" ? submission.id : null;
   useEffect(() => {
     if (!running) return;
+    // A slow poll can still be in flight when the next one finishes the
+    // submission: act on the first finished answer only.
+    let finished = false;
     const timer = setInterval(() => {
       void (async () => {
         try {
           const next = await getSubmission(await getToken(), running);
+          if (finished) return;
+          if (next.status !== "running") finished = true;
           setSubmission(next);
           if (next.status === "accepted") {
             setCelebrate({ first: !solvedBefore.current });
@@ -136,7 +141,10 @@ export function Workspace({ challenge, backHref, lessons }: { challenge: Challen
         }
       })();
     }, POLL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      finished = true;
+      clearInterval(timer);
+    };
   }, [running, getToken, refreshHistory]);
 
   // Compile errors as editor squiggles, per file model.

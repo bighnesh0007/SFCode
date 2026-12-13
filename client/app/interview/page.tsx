@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CircleDashed, ExternalLink, Loader2, Timer, XCircle } from "lucide-react";
 import { SignInButton, useAuthState } from "@/components/auth";
@@ -74,8 +74,14 @@ export default function InterviewPage() {
     if (s) setSession(s);
   }, []);
 
+  // One scorecard request at a time: the clock ticks every second once time is up.
+  const finishing = useRef(false);
+  // The clock finishes an expired interview once; after a failure, the button retries.
+  const autoFinished = useRef<string | null>(null);
   const finish = useCallback(
     async (s: Session) => {
+      if (finishing.current) return;
+      finishing.current = true;
       setBusy(true);
       setError(null);
       try {
@@ -92,6 +98,7 @@ export default function InterviewPage() {
       } catch (e) {
         setError(e instanceof ApiError ? e.message : "Could not build the scorecard.");
       } finally {
+        finishing.current = false;
         setBusy(false);
       }
     },
@@ -103,7 +110,10 @@ export default function InterviewPage() {
     const t = setInterval(() => {
       const n = Date.now();
       setNow(n);
-      if (n >= new Date(session.endsAt).getTime()) void finish(session);
+      if (n >= new Date(session.endsAt).getTime() && autoFinished.current !== session.startedAt) {
+        autoFinished.current = session.startedAt;
+        void finish(session);
+      }
     }, 1000);
     return () => clearInterval(t);
   }, [session, finish]);
