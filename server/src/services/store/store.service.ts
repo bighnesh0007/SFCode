@@ -151,6 +151,11 @@ export class StoreService {
     return (await this.repo.owned(userId)).filter(isFreezeId).length;
   }
 
+  /** The purchase day of each Streak Freeze, so a freeze only covers misses after it was bought. */
+  async freezeDays(userId: string): Promise<string[]> {
+    return this.repo.freezeDays(userId);
+  }
+
   async view(userId: string | null): Promise<StoreView> {
     const freezeOffer = { ...STREAK_FREEZE, max: MAX_FREEZES };
     const strip = ({ retired: _r, basePrice: _b, ...item }: StoreItem & { retired: boolean; basePrice: number }) => item;
@@ -197,7 +202,7 @@ export class StoreService {
     if (!item) throw new NotFoundError("No such item.");
     if (!(await this.repo.owned(userId)).includes(item.id)) throw new ValidationError("Buy it before wearing it.");
     if (on) await this.repo.equip(userId, item.slot, item.id);
-    else await this.repo.unequip(userId, item.slot);
+    else await this.repo.unequip(userId, item.slot, item.id);
     return this.view(userId);
   }
 

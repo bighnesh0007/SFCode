@@ -40,8 +40,8 @@ export interface ProfileExtras {
   contributions(userId: string): Promise<number>;
   /** Contest rating history, oldest first. */
   ratingHistory(userId: string): Promise<RatingPoint[]>;
-  /** Streak Freezes bought so far. */
-  streakFreezes(userId: string): Promise<number>;
+  /** The purchase day (YYYY-MM-DD) of each Streak Freeze bought. */
+  streakFreezes(userId: string): Promise<string[]>;
   /** Certification readiness for exams the user has practised. */
   certReadiness?(userId: string): Promise<CertReadiness[]>;
 }
@@ -221,11 +221,11 @@ export class CommunityService {
     return value;
   }
 
-  /** How many Streak Freezes the current streak is using (for the store's "available" count). */
+  /** How many Streak Freezes have been spent on missed days (for the store's "available" count). */
   async freezesUsed(userId: string): Promise<number> {
     const since = new Date(this.clock.nowMs() - ACTIVITY_DAYS * 86_400_000);
     const days = (await this.submissions.dailyActivity(userId, since)).filter((d) => d.count > 0).map((d) => d.day);
-    const owned = this.extras ? await this.extras.streakFreezes(userId) : 0;
+    const owned = this.extras ? await this.extras.streakFreezes(userId) : [];
     return streaks(days, this.clock.now().toISOString().slice(0, 10), owned).freezesUsed;
   }
 
@@ -318,7 +318,7 @@ export class CommunityService {
     const board = await this.leaderboard("all", Number.MAX_SAFE_INTEGER);
     const since = new Date(this.clock.nowMs() - ACTIVITY_DAYS * 86_400_000);
     const activity = await this.submissions.dailyActivity(p.userId, since);
-    const freezes = this.extras ? await this.extras.streakFreezes(p.userId) : 0;
+    const freezes = this.extras ? await this.extras.streakFreezes(p.userId) : [];
     const streak = streaks(activity.filter((d) => d.count > 0).map((d) => d.day), this.clock.now().toISOString().slice(0, 10), freezes);
     const [coins, contests, roadmap, about, contributions, ratingHistory, certifications] = await Promise.all([
       this.extras ? this.extras.coins(p.userId) : Promise.resolve(null),
@@ -338,7 +338,7 @@ export class CommunityService {
       rating: lastRating ? { current: lastRating.rating, tier: ratingTier(lastRating.rating), peak: Math.max(...ratingHistory.map((r) => r.rating)), history: ratingHistory } : null,
       tier: rankFor(score),
       about: about ?? EMPTY_ABOUT,
-      stats: { freezesLeft: freezes - streak.freezesUsed, streak: streak.current, longestStreak: streak.longest, coins, contests: contests.length, bestPlacement, activeDays: activity.filter((d) => d.count > 0).length, contributions },
+      stats: { freezesLeft: freezes.length - streak.freezesUsed, streak: streak.current, longestStreak: streak.longest, coins, contests: contests.length, bestPlacement, activeDays: activity.filter((d) => d.count > 0).length, contributions },
       achievements: achievements({
         solved: solvedScored.map((c) => ({ slug: c.slug, track: c.track, difficulty: c.difficulty, category: c.category })),
         score,

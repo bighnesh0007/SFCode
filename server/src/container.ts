@@ -256,7 +256,7 @@ export function buildContainer(): Container {
       coins: async (userId) => (await store.wallet(userId)).balance,
       contestHistory: (userId) => contests.history(userId),
       ratingHistory: (userId) => contests.ratingHistory(userId),
-      streakFreezes: (userId) => store.freezesOwned(userId),
+      streakFreezes: (userId) => store.freezeDays(userId),
       // Built further down; looked up at call time.
       certReadiness: (userId) => (container.certification ? container.certification.readiness(userId) : Promise.resolve([])),
       contributions: (userId) => (container.drafts ? container.drafts.countPublishedBy(userId) : Promise.resolve(0)),

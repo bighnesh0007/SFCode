@@ -6,9 +6,17 @@
 /**
  * Current and longest run of consecutive UTC days with any submission. The
  * current streak survives until the end of the day after the last active
- * day; each available freeze bridges one more missed day inside it.
+ * day.
+ *
+ * Freezes are consumable: walking forward through history, each single missed
+ * day between two active days (or yesterday, while today can still continue
+ * the run) spends the oldest freeze bought by the day after the miss. A spent
+ * freeze stays spent even after the streak it saved later breaks.
+ *
+ * `freezes` is the purchase day (YYYY-MM-DD) of each freeze, or a count of
+ * freezes treated as owned from the start.
  */
-export function streaks(days: string[], todayIso: string, freezes = 0): { current: number; longest: number; freezesUsed: number } {
+export function streaks(days: string[], todayIso: string, freezes: number | readonly string[] = 0): { current: number; longest: number; freezesUsed: number } {
   const set = new Set(days);
   const dayMs = 86_400_000;
   const toMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -22,24 +30,34 @@ export function streaks(days: string[], todayIso: string, freezes = 0): { curren
     longest = Math.max(longest, len);
   }
 
+  const bought = (typeof freezes === "number" ? Array<string>(Math.max(0, freezes)).fill("") : [...freezes]).sort();
+  const covered = new Set<string>();
+  let spent = 0;
+  const active = [...set].filter((d) => d <= todayIso).sort();
+  for (let i = 0; i < active.length; i++) {
+    const d = active[i] ?? "";
+    const gap = iso(toMs(d) + dayMs);
+    const after = iso(toMs(d) + 2 * dayMs);
+    if (set.has(gap)) continue;
+    const bridges = active[i + 1] === after || (after === todayIso && !set.has(todayIso));
+    // Oldest unspent freeze, if it was bought by the day after the miss.
+    if (bridges && spent < bought.length && (bought[spent] ?? "") <= after) {
+      covered.add(gap);
+      spent++;
+    }
+  }
+
   const today = toMs(todayIso);
   // Today may not have activity yet without breaking the streak.
   let cursor = set.has(todayIso) ? today : today - dayMs;
   let current = 0;
-  let left = freezes;
   for (;;) {
-    if (set.has(iso(cursor))) {
-      current++;
-      cursor -= dayMs;
-    } else if (left > 0 && set.has(iso(cursor - dayMs))) {
-      // A freeze covers this one missed day (it doesn't add to the count).
-      left--;
-      cursor -= dayMs;
-    } else {
-      break;
-    }
+    const day = iso(cursor);
+    if (set.has(day)) current++;
+    else if (!covered.has(day)) break;
+    cursor -= dayMs;
   }
-  return { current, longest: Math.max(longest, current), freezesUsed: freezes - left };
+  return { current, longest: Math.max(longest, current), freezesUsed: spent };
 }
 
 export interface AchievementInput {
