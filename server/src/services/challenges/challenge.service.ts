@@ -27,6 +27,8 @@ export const GRADE_TIMEOUT_MS = 15 * 60_000;
 export const MAX_FILE_CHARS = 50_000;
 /** A submission with no deploy id after this never reached Salesforce. */
 export const START_TIMEOUT_MS = 2 * 60_000;
+/** The files an LWC submission may carry (any may be omitted). */
+const LWC_FILES = ["html", "js", "css"];
 
 export interface ChallengeSummary {
   slug: string;
@@ -226,6 +228,9 @@ export class ChallengeService {
     if (!this.lwcGrader) throw new BadRequestError("LWC grading is unavailable right now.");
     if (!this.store) throw new BadRequestError("Submissions need a database.");
     const { component, hiddenTests } = challenge.lwc;
+    const unknown = Object.keys(files).filter((k) => !LWC_FILES.includes(k));
+    if (unknown.length > 0) throw new ValidationError(`Submit only these files: ${LWC_FILES.join(", ")}.`);
+    this.checkSizes(files);
     const contestId = (await this.contests?.liveContestFor(userId, slug, this.clock.now())) ?? null;
     const record = await this.store.createRunning({ userId, problemSlug: slug, orgId: "sandbox", files, contestId });
     if (!record) throw new ConflictError("You already have a submission being graded. Wait for it to finish.");
@@ -350,6 +355,10 @@ export class ChallengeService {
     if (expected.length !== got.length || expected.some((n, i) => n !== got[i])) {
       throw new ValidationError(`Submit exactly these files: ${expected.join(", ")}.`);
     }
+    this.checkSizes(files);
+  }
+
+  private checkSizes(files: Record<string, string>): void {
     for (const [name, src] of Object.entries(files)) {
       if (src.length > MAX_FILE_CHARS) throw new ValidationError(`${name} is longer than ${MAX_FILE_CHARS} characters.`);
     }
