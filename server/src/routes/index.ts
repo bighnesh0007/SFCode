@@ -439,7 +439,9 @@ export function mountRoutes(app: Application, container: Container): void {
     if (verifier && container.db) {
       const body = z.strictObject({ matrix: pointsMatrixSchema, coinsPerPoint: z.number().int().min(0).max(100) });
       v1.put("/admin/points", requireAuth(verifier), limiter(20), validate({ body }), (async (req, res) => {
-        ok(res, await points.update(req.auth?.userId ?? "", validatedBody<z.infer<typeof body>>(req)));
+        // Same shape as GET /points: the cutover and rate history stay on the server.
+        const { matrix, coinsPerPoint } = await points.update(req.auth?.userId ?? "", validatedBody<z.infer<typeof body>>(req));
+        ok(res, { matrix, coinsPerPoint });
       }) as RequestHandler);
     }
   }

@@ -62,7 +62,9 @@ export interface PointsSettings {
   coinsPerPoint: number;
 }
 export const getPoints = () => apiRequest<PointsSettings>("/api/v1/points");
-export const savePoints = (token: Token, p: PointsSettings) => apiRequest<PointsSettings>("/api/v1/admin/points", { method: "PUT", token, body: p });
+// Only the editable fields: the server rejects anything else.
+export const savePoints = (token: Token, p: PointsSettings) =>
+  apiRequest<PointsSettings>("/api/v1/admin/points", { method: "PUT", token, body: { matrix: p.matrix, coinsPerPoint: p.coinsPerPoint } });
 
 export interface DailyPoint {
   day: string;
@@ -74,6 +76,8 @@ export interface DailyPoint {
 export interface ProblemRow {
   slug: string;
   title: string;
+  /** null when the problem is no longer in the catalog. */
+  track: string | null;
   submissions: number;
   accepted: number;
   solvers: number;
