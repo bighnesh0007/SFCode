@@ -161,7 +161,7 @@ export class MemoryStore implements StoreRepository {
   }
   unequip(userId: string, slot: string, itemId: string) {
     const mine = this.worn.get(userId);
-    if (mine?.[slot] === itemId) delete mine[slot];
+    if (mine?.[slot] === itemId) this.worn.set(userId, Object.fromEntries(Object.entries(mine).filter(([s]) => s !== slot)));
     return Promise.resolve();
   }
   ownerCounts() {
