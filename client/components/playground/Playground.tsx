@@ -93,7 +93,8 @@ export function Playground({ mode }: { mode: Mode }) {
 
   useEffect(() => {
     try {
-      if (code) localStorage.setItem(DRAFT_KEY[mode], code);
+      // Empty too: otherwise clearing the editor brings the old draft back on reload.
+      localStorage.setItem(DRAFT_KEY[mode], code);
     } catch {
       /* storage unavailable */
     }
@@ -112,9 +113,12 @@ export function Playground({ mode }: { mode: Mode }) {
       monaco.editor.setModelMarkers(model, "sfcode", []);
       return;
     }
+    // The code may have been edited (shortened) while it ran: keep the marker inside the model,
+    // since getLineMaxColumn throws on a line that no longer exists.
+    const at = Math.min(Math.max(1, line), model.getLineCount());
     const col = column ?? 1;
     monaco.editor.setModelMarkers(model, "sfcode", [
-      { severity: monaco.MarkerSeverity.Error, message, startLineNumber: line, startColumn: col, endLineNumber: line, endColumn: model.getLineMaxColumn(line) },
+      { severity: monaco.MarkerSeverity.Error, message, startLineNumber: at, startColumn: col, endLineNumber: at, endColumn: model.getLineMaxColumn(at) },
     ]);
   }, []);
 

@@ -25,6 +25,8 @@ import {
   type Standing,
 } from "@/lib/adminApi";
 import { STATUS_LABEL } from "@/lib/verdicts";
+import { trackInfo } from "@/lib/tracks";
+import type { Track } from "@/lib/challengesApi";
 import { cn } from "@/lib/utils";
 
 const ROLE_LABEL = { admin: "Admin", reviewer: "Reviewer", buddy: "Buddy" } as const;
@@ -38,7 +40,12 @@ export function useLoad<T>(fetcher: (token: string | null) => Promise<T>, deps: 
     let cancelled = false;
     getToken()
       .then(fetcher)
-      .then((d) => !cancelled && setData(d))
+      .then((d) => {
+        if (cancelled) return;
+        setData(d);
+        // A later successful load replaces an earlier failure.
+        setError(null);
+      })
       .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "Could not load."));
     return () => {
       cancelled = true;
@@ -137,9 +144,13 @@ function ProblemTable({ title, rows, empty }: { title: string; rows: ProblemRow[
             {rows.map((r) => (
               <tr key={r.slug} className="border-t">
                 <td className="max-w-48 truncate py-2 pl-4">
-                  <Link href={`/problems/${r.slug}`} className="hover:text-primary hover:underline">
-                    {r.title}
-                  </Link>
+                  {r.track ? (
+                    <Link href={`${trackInfo(r.track as Track).base}/${r.slug}`} className="hover:text-primary hover:underline">
+                      {r.title}
+                    </Link>
+                  ) : (
+                    r.title
+                  )}
                 </td>
                 <td className="py-2 text-right tabular-nums">{r.submissions}</td>
                 <td className="py-2 text-right tabular-nums">{r.solvers}</td>

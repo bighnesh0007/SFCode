@@ -52,6 +52,8 @@ export interface ProblemInfo {
 
 export interface ProblemRow extends ProblemStat {
   title: string;
+  /** For the link to the problem; null when it's no longer in the catalog. */
+  track: string | null;
   /** 0-100, or null below MIN_ATTEMPTS_FOR_RATE. */
   rate: number | null;
 }
@@ -137,9 +139,11 @@ export class AdminService {
     await this.require(actor, "reviewer");
     const since = new Date(this.clock.nowMs() - (DASHBOARD_DAYS - 1) * 86_400_000);
     const { days, problems } = await this.repo.dashboard(since);
+    const tracks = new Map(this.problemList().map((p) => [p.slug, p.track]));
     const rows: ProblemRow[] = problems.map((p) => ({
       ...p,
       title: this.titleOf(p.slug),
+      track: tracks.get(p.slug) ?? null,
       rate: p.submissions >= MIN_ATTEMPTS_FOR_RATE ? Math.round((100 * p.accepted) / p.submissions) : null,
     }));
     const top = [...rows].sort((a, b) => b.submissions - a.submissions).slice(0, 8);

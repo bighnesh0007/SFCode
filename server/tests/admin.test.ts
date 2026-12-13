@@ -232,8 +232,11 @@ describe("admin tools", () => {
         { slug: "rare", submissions: 4, accepted: 0, solvers: 0, attempters: 2 },
       ],
     };
+    service.setProblemList(() => [{ slug: "easy", title: "Easy", track: "soql", difficulty: "Easy", community: false }]);
     const d = await service.dashboard("alice");
     expect(d.top.map((p) => p.slug)).toEqual(["easy", "hard", "rare"]);
+    // The track builds the link; a problem gone from the catalog has none.
+    expect(d.top.map((p) => p.track)).toEqual(["soql", null, null]);
     expect(d.hardest.map((p) => [p.slug, p.rate])).toEqual([["hard", 13], ["easy", 90]]);
     expect(d.top.find((p) => p.slug === "rare")?.rate).toBeNull();
   });
