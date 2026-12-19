@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safePath } from "@/lib/safePath";
 import { ArrowLeft, ArrowRight, Briefcase, Cable, Code2, Compass, GraduationCap, LayoutTemplate, Rocket, Settings2, Sparkles, Sprout, Trophy, Users } from "lucide-react";
 import { useAuthState, SignUpButton } from "@/components/auth";
 import { LogoMark } from "@/components/Logo";
@@ -141,7 +142,7 @@ function Welcome() {
     } catch {
       // fine: they'll be asked again next time
     }
-    router.replace(next?.startsWith("/") ? next : "/problems");
+    router.replace(safePath(next, "/problems"));
   }
 
   if (!isSignedIn) {

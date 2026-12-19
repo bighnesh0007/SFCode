@@ -18,6 +18,7 @@ export function PlacementCheck({ track, levelTitle, onDone, onCancel }: { track:
   const [result, setResult] = useState<PlacementResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [grading, setGrading] = useState(false);
+  const [gradeError, setGradeError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,17 +39,32 @@ export function PlacementCheck({ track, levelTitle, onDone, onCancel }: { track:
       setTimeout(() => setIndex((i) => i + 1), 150);
       return;
     }
+    await grade(next);
+  }
+
+  async function grade(all: Record<string, number>) {
     setGrading(true);
+    setGradeError(null);
     try {
-      setResult(await gradePlacement(track, next));
+      setResult(await gradePlacement(track, all));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not grade the check.");
+      // Keep the answers: a failed grade can be retried without retaking the check.
+      setGradeError(e instanceof ApiError ? e.message : "Could not grade the check.");
     } finally {
       setGrading(false);
     }
   }
 
   if (error) return <p className="text-sm text-destructive">{error}</p>;
+  if (gradeError)
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-destructive">{gradeError}</p>
+        <Button size="sm" variant="outline" onClick={() => void grade(answers)}>
+          Try again
+        </Button>
+      </div>
+    );
   if (!questions || grading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />;
 
   if (result) {

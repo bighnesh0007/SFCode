@@ -15,6 +15,15 @@ export default function JobsPage() {
   const { isSignedIn, getToken } = useAuthState();
   const [view, setView] = useState<JobsView | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  async function remove(id: string) {
+    setRemoveError(null);
+    try {
+      setView(await deleteJob(await getToken(), id));
+    } catch (err) {
+      setRemoveError(err instanceof ApiError ? err.message : "Could not remove the job.");
+    }
+  }
   useEffect(() => {
     getJobs().then(setView).catch(() => setView({ jobs: [], openToWork: [] }));
   }, []);
@@ -29,6 +38,7 @@ export default function JobsPage() {
       {isAdmin && <PostJob onPosted={setView} />}
       <section className="mt-8">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Open roles</h2>
+        {removeError && <p className="mt-2 text-sm text-destructive">{removeError}</p>}
         <ul className="mt-3 space-y-3">
           {view === null && <li className="h-20 animate-pulse rounded-xl border bg-muted/40" />}
           {view?.jobs.length === 0 && <li className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No roles posted right now.</li>}
@@ -40,7 +50,7 @@ export default function JobsPage() {
                 <div className="mt-2 flex flex-wrap gap-1">{j.tags.map((t) => <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-[11px]">{t}</span>)}</div>
               </div>
               <a href={j.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm hover:bg-accent">Apply <ExternalLink className="h-3.5 w-3.5" /></a>
-              {isAdmin && <button type="button" className="text-xs text-muted-foreground hover:text-destructive" onClick={async () => setView(await deleteJob(await getToken(), j.id))}>Remove</button>}
+              {isAdmin && <button type="button" className="text-xs text-muted-foreground hover:text-destructive" onClick={() => void remove(j.id)}>Remove</button>}
             </li>
           ))}
         </ul>

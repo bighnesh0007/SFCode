@@ -20,6 +20,8 @@ export function PracticeSession({ exam, section, load, title }: { exam: string; 
   const [selected, setSelected] = useState<string[]>([]);
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [checking, setChecking] = useState(false);
+  /** A failed check: shown under the question, which stays answerable (unlike a failed load). */
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(0);
 
@@ -62,12 +64,13 @@ export function PracticeSession({ exam, section, load, title }: { exam: string; 
   async function check() {
     if (!q) return;
     setChecking(true);
+    setCheckError(null);
     try {
       const r = await submitAnswer(await getToken(), q.id, selected);
       setResult(r);
       if (r.correct) setScore((s) => s + 1);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not check your answer.");
+      setCheckError(err instanceof ApiError ? err.message : "Could not check your answer. Try again.");
     } finally {
       setChecking(false);
     }
@@ -100,7 +103,7 @@ export function PracticeSession({ exam, section, load, title }: { exam: string; 
       {done ? (
         <div className="rounded-xl border p-8 text-center">
           <h2 className="text-2xl font-bold">
-            {score}/{questions.length} correct
+            {questions.length === 0 ? (load ? "Nothing due right now" : "No questions here yet") : `${score}/${questions.length} correct`}
           </h2>
           <p className="mt-2 text-muted-foreground">
             {load
@@ -161,7 +164,8 @@ export function PracticeSession({ exam, section, load, title }: { exam: string; 
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-end gap-3">
+            {checkError && !result && <p role="alert" className="text-sm text-destructive">{checkError}</p>}
             {result ? (
               <Button onClick={next}>{index + 1 === questions.length ? "See results" : "Next question"}</Button>
             ) : (
