@@ -21,6 +21,7 @@ export default function MentorsPage() {
   const [asking, setAsking] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     listMentors().then(setMentors).catch(() => setMentors([]));
@@ -31,6 +32,9 @@ export default function MentorsPage() {
   }, [isSignedIn, getToken]);
 
   async function send(handle: string) {
+    // A double-click would otherwise deliver the question twice.
+    if (sending) return;
+    setSending(true);
     setNote(null);
     try {
       await askMentor(await getToken(), handle, message);
@@ -39,6 +43,8 @@ export default function MentorsPage() {
       setMessage("");
     } catch (err) {
       setNote(err instanceof ApiError ? err.message : "Could not send.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -75,7 +81,7 @@ export default function MentorsPage() {
             {isSignedIn && (asking === m.handle ? (
               <div className="mt-3 space-y-2">
                 <textarea aria-label="Your question" value={message} maxLength={500} onChange={(e) => setMessage(e.target.value)} placeholder="What are you stuck on?" className="min-h-20 w-full rounded-md border bg-background p-2 text-sm" />
-                <div className="flex gap-2"><Button size="sm" disabled={message.trim().length < 10} onClick={() => void send(m.handle)}><Send className="mr-1 h-3.5 w-3.5" /> Send</Button><Button size="sm" variant="ghost" onClick={() => setAsking(null)}>Cancel</Button></div>
+                <div className="flex gap-2"><Button size="sm" disabled={sending || message.trim().length < 10} onClick={() => void send(m.handle)}><Send className="mr-1 h-3.5 w-3.5" /> Send</Button><Button size="sm" variant="ghost" onClick={() => setAsking(null)}>Cancel</Button></div>
               </div>
             ) : (
               <Button size="sm" variant="outline" className="mt-3" onClick={() => setAsking(m.handle)}>Ask for help</Button>

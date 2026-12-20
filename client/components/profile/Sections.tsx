@@ -202,7 +202,14 @@ export function AboutCard({ p, editable, onChange }: { p: Profile; editable: boo
   const { getToken } = useAuthState();
   const a = p.about;
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ bio: a.bio, company: a.company, location: a.location, trailheadUrl: a.trailheadUrl ?? "", linkedinUrl: a.linkedinUrl ?? "", githubUrl: a.githubUrl ?? "", certifications: a.certifications, openToWork: a.openToWork, country: a.country ?? null });
+  const fromSaved = () => ({ bio: a.bio, company: a.company, location: a.location, trailheadUrl: a.trailheadUrl ?? "", linkedinUrl: a.linkedinUrl ?? "", githubUrl: a.githubUrl ?? "", certifications: a.certifications, openToWork: a.openToWork, country: a.country ?? null });
+  const [form, setForm] = useState(fromSaved);
+  // Opening the editor starts from what's saved, so a cancelled edit doesn't come back.
+  const startEditing = () => {
+    setForm(fromSaved());
+    setError(null);
+    setEditing(true);
+  };
   const [codes, setCodes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -265,7 +272,7 @@ export function AboutCard({ p, editable, onChange }: { p: Profile; editable: boo
     <section className="rounded-xl border p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">About</h2>
-        {editable && <button type="button" onClick={() => setEditing(true)} className="text-xs text-sky-700 hover:underline dark:text-sky-400">{empty ? "Add details" : "Edit"}</button>}
+        {editable && <button type="button" onClick={startEditing} className="text-xs text-sky-700 hover:underline dark:text-sky-400">{empty ? "Add details" : "Edit"}</button>}
       </div>
       {empty ? (
         <p className="mt-3 text-sm text-muted-foreground">{editable ? "Add a bio, your certifications and links so others can find you." : "Nothing here yet."}</p>
