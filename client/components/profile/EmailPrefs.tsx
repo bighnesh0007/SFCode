@@ -17,6 +17,7 @@ export function EmailPrefs() {
   const { getToken } = useAuthState();
   const [prefs, setPrefs] = useState<EmailPrefsView | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     getToken().then(getEmailPrefs).then(setPrefs).catch(() => {});
   }, [getToken]);
@@ -32,8 +33,11 @@ export function EmailPrefs() {
             disabled={busy}
             onChange={async (e) => {
               setBusy(true);
+              setError(null);
               try {
                 setPrefs(await setEmailPrefs(await getToken(), { [key]: e.target.checked }));
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not save your email choice.");
               } finally {
                 setBusy(false);
               }
@@ -45,6 +49,7 @@ export function EmailPrefs() {
           </span>
         </label>
       ))}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       {!prefs.available && <p className="text-xs text-muted-foreground">Email isn&apos;t switched on for this site yet; your choices are saved.</p>}
       <p className="text-xs text-muted-foreground">Contests you join also remind you in the bell 🔔, and you&apos;ll get your placing and rating change there once results are final.</p>
     </section>
