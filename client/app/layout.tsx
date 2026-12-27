@@ -9,6 +9,7 @@ import { Telemetry } from "@/components/Telemetry";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { RankWatcher } from "@/components/RankWatcher";
 import { Footer } from "@/components/Footer";
+import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <RankWatcher />
             <Telemetry />
             <ServiceWorker />
+            <KeyboardShortcuts />
             <main id="main" tabIndex={-1} className="flex-1 flex flex-col outline-none">{children}</main>
             <Footer />
           </ThemeProvider>

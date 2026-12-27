@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, EyeOff, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, Pencil, Share2, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SignInButton, useAuthState } from "@/components/auth";
 import { Markdown } from "@/components/Markdown";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/apiClient";
 import { commentOn, deleteComment, deletePost, getPost, hidePost, updatePost, votePost, type PostView } from "@/lib/blogApi";
 import { cn } from "@/lib/utils";
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 export default function PostPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -84,7 +85,8 @@ export default function PostPage({ params }: { params: Promise<{ slug: string }>
             </Link>
             <span>{new Date(post.createdAt).toLocaleDateString()}</span>
             {post.updatedAt !== post.createdAt && <span>(edited)</span>}
-            <span className="ml-auto flex gap-1">
+            <span className="ml-auto flex items-center gap-1">
+              <CopyLinkButton title={post.title} size="sm" variant="ghost" />
               {post.canEdit && (
                 <Button size="sm" variant="ghost" onClick={() => setEditing(true)}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Button>
               )}

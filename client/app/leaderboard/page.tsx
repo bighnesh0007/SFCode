@@ -3,7 +3,7 @@
 import { RatingTier } from "@/components/RatingTier";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Flag, Swords, Trophy, Users } from "lucide-react";
+import { Flag, Medal, Swords, Trophy, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { RankBadge } from "@/components/RankBadge";
 import { pointsSummary, usePoints } from "@/components/usePoints";
@@ -39,6 +39,14 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
       ))}
     </div>
   );
+}
+
+/** Medal icon for podium positions; plain number otherwise. */
+function RankCell({ rank }: { rank: number }) {
+  if (rank === 1) return <span className="inline-flex items-center gap-1 font-semibold" title="1st place"><Medal className="h-4 w-4 text-amber-500" aria-hidden="true" />1</span>;
+  if (rank === 2) return <span className="inline-flex items-center gap-1 font-semibold" title="2nd place"><Medal className="h-4 w-4 text-slate-400" aria-hidden="true" />2</span>;
+  if (rank === 3) return <span className="inline-flex items-center gap-1 font-semibold" title="3rd place"><Medal className="h-4 w-4 text-amber-700 dark:text-amber-600" aria-hidden="true" />3</span>;
+  return <span className="text-muted-foreground">{rank}</span>;
 }
 
 export default function LeaderboardPage() {
@@ -159,7 +167,7 @@ export default function LeaderboardPage() {
                 : board === "points"
                   ? rows?.map((r) => (
                       <tr key={r.handle} className="border-t hover:bg-accent/60">
-                        <td className={cn("py-3 pl-4 tabular-nums", r.rank <= 3 ? "font-semibold" : "text-muted-foreground")}>{r.rank}</td>
+                        <td className="py-3 pl-4 tabular-nums"><RankCell rank={r.rank} /></td>
                         <td className="py-3">
                           <Link href={`/u/${r.handle}`} className="flex min-w-0 items-center gap-2.5 hover:text-primary">
                             <Avatar src={r.imageUrl} name={r.displayName} size={24} className={frameClass(r.cosmetics.frame)} />
@@ -176,7 +184,7 @@ export default function LeaderboardPage() {
                   : board === "teams"
                     ? teams?.map((r) => (
                         <tr key={r.slug} className="border-t hover:bg-accent/60">
-                          <td className={cn("py-3 pl-4 tabular-nums", r.rank <= 3 ? "font-semibold" : "text-muted-foreground")}>{r.rank}</td>
+                          <td className="py-3 pl-4 tabular-nums"><RankCell rank={r.rank} /></td>
                           <td className="truncate py-3 font-medium">{r.name}</td>
                           <td className="py-3 text-right tabular-nums">{r.members}</td>
                           <td className="py-3 pr-4 text-right font-medium tabular-nums">{r.score}</td>
@@ -185,7 +193,7 @@ export default function LeaderboardPage() {
                     : board === "countries"
                       ? countries?.map((r) => (
                           <tr key={r.country} className="border-t hover:bg-accent/60">
-                            <td className={cn("py-3 pl-4 tabular-nums", r.rank <= 3 ? "font-semibold" : "text-muted-foreground")}>{r.rank}</td>
+                            <td className="py-3 pl-4 tabular-nums"><RankCell rank={r.rank} /></td>
                             <td className="py-3">
                               <span className="flex min-w-0 items-center gap-2">
                                 <span aria-hidden="true">{countryFlag(r.country)}</span>
@@ -201,7 +209,7 @@ export default function LeaderboardPage() {
                         ))
                   : ratings?.map((r) => (
                       <tr key={r.handle} className="border-t hover:bg-accent/60">
-                        <td className={cn("py-3 pl-4 tabular-nums", r.rank <= 3 ? "font-semibold" : "text-muted-foreground")}>{r.rank}</td>
+                        <td className="py-3 pl-4 tabular-nums"><RankCell rank={r.rank} /></td>
                         <td className="py-3">
                           <Link href={`/u/${r.handle}`} className="flex min-w-0 items-center gap-2.5 hover:text-primary">
                             <Avatar src={r.imageUrl} name={r.displayName} size={24} />

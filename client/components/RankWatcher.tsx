@@ -36,12 +36,16 @@ export function RankWatcher() {
 
   useEffect(() => {
     if (!isSignedIn) return;
-    // A moment after sign-in, then whenever a submission is accepted (grading may lag a little).
-    const first = setTimeout(check, 1500);
-    const onSolved = () => setTimeout(check, 1500);
+    let pending: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(check, 1500);
+    };
+    schedule();
+    const onSolved = () => schedule();
     window.addEventListener(SOLVED_EVENT, onSolved);
     return () => {
-      clearTimeout(first);
+      if (pending) clearTimeout(pending);
       window.removeEventListener(SOLVED_EVENT, onSolved);
     };
   }, [isSignedIn, check]);

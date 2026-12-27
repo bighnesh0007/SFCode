@@ -114,12 +114,12 @@ export function SearchPalette({ shortcut = false }: { shortcut?: boolean }) {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 px-4 pt-[12vh]" onMouseDown={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 px-4 pt-[12vh] animate-in fade-in duration-150" onMouseDown={() => setOpen(false)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Search"
-            className="w-full max-w-xl overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl"
+            className="w-full max-w-xl overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-150"
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b px-3">
@@ -151,14 +151,14 @@ export function SearchPalette({ shortcut = false }: { shortcut?: boolean }) {
               />
             </div>
             <ul id="search-results" role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
-              {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">{problems === null ? "Loading…" : "No matches."}</li>}
+              {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">{problems === null ? "Loading…" : "No matches — try a different term."}</li>}
               {results.map((item, i) => (
                 <li key={item.href} role="option" aria-selected={i === active}>
                   <button
                     type="button"
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(item)}
-                    className={cn("flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm", i === active && "bg-accent")}
+                    className={cn("flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors", i === active && "bg-accent")}
                   >
                     <span className="truncate">{item.title}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{item.detail}</span>
@@ -166,6 +166,11 @@ export function SearchPalette({ shortcut = false }: { shortcut?: boolean }) {
                 </li>
               ))}
             </ul>
+            <div className="flex items-center gap-4 border-t px-3 py-2 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/60 px-1 font-mono">↑↓</kbd> navigate</span>
+              <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/60 px-1 font-mono">↵</kbd> open</span>
+              <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/60 px-1 font-mono">esc</kbd> close</span>
+            </div>
           </div>
         </div>
       )}

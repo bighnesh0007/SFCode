@@ -23,7 +23,14 @@ function extractSessionCookie(header: string | undefined): string | null {
   if (!header) return null;
   for (const part of header.split(";")) {
     const [name, ...value] = part.trim().split("=");
-    if (name === "__session") return decodeURIComponent(value.join("=")) || null;
+    if (name === "__session") {
+      try {
+        return decodeURIComponent(value.join("=")) || null;
+      } catch {
+        // Malformed percent-encoding in the cookie value; treat as absent.
+        return null;
+      }
+    }
   }
   return null;
 }

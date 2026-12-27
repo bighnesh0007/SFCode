@@ -34,6 +34,7 @@ export class DailyService {
   /** Deterministic, evenly spread pick: hash the date over the sorted scored problems. */
   private candidate(day: string): string {
     const pool = this.catalog.all().filter((c) => SCORED_TRACKS.includes(c.track)).map((c) => c.slug).sort();
+    if (pool.length === 0) return "";
     const n = createHash("sha256").update(`sfcode-daily:${day}`).digest().readUInt32BE(0);
     return pool[n % pool.length] ?? "";
   }

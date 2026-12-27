@@ -104,12 +104,15 @@ export class SocialService {
 
     // Rank-ups: walk each recent actor's full solve history and note when they crossed a rank.
     const table = await this.points.table();
+    const solvesByUser = new Map(await Promise.all(
+      actorIds.map(async (id) => [id, await this.submissions.firstSolves(undefined, id)] as const),
+    ));
     for (const id of actorIds) {
       const a = actor(id);
       if (!a) continue;
       let total = 0;
       let level = 0;
-      for (const s of (await this.submissions.firstSolves(undefined, id)).sort((x, y) => x.at.getTime() - y.at.getTime())) {
+      for (const s of (solvesByUser.get(id) ?? []).sort((x, y) => x.at.getTime() - y.at.getTime())) {
         const c = this.catalog.get(s.slug);
         if (!c || !SCORED_TRACKS.includes(c.track)) continue;
         total += table.points(c.track, c.difficulty);

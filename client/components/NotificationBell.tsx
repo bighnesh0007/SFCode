@@ -39,6 +39,7 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[] | null>(null);
+  const [loading, setLoading] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   const poll = useCallback(() => {
@@ -66,15 +67,21 @@ export function NotificationBell() {
   }, [open]);
 
   async function toggle() {
+    if (loading) return;
     const next = !open;
     setOpen(next);
     if (!next) return;
-    const t = await getToken();
-    const res = await getNotifications(t).catch(() => null);
-    setItems(res?.items ?? []);
-    if (res && res.unread > 0) {
-      await markRead(t).catch(() => undefined);
-      setUnread(0);
+    setLoading(true);
+    try {
+      const t = await getToken();
+      const res = await getNotifications(t).catch(() => null);
+      setItems(res?.items ?? []);
+      if (res && res.unread > 0) {
+        await markRead(t).catch(() => undefined);
+        setUnread(0);
+      }
+    } finally {
+      setLoading(false);
     }
   }
 
