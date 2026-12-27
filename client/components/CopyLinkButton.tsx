@@ -1,15 +1,10 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Check, Link as LinkIcon, Share2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/**
- * A button that copies the current page URL to the clipboard and shows
- * a brief "Copied!" confirmation. Falls back to the Web Share API on
- * devices that support it.
- */
 export function CopyLinkButton({
   url,
   title,
@@ -18,9 +13,7 @@ export function CopyLinkButton({
   size = "sm",
   label = "Share",
 }: {
-  /** Explicit URL to share; defaults to `window.location.href`. */
   url?: string;
-  /** Text shown in the native share sheet, if available. */
   title?: string;
   className?: string;
   variant?: "ghost" | "outline" | "secondary";
@@ -28,11 +21,15 @@ export function CopyLinkButton({
   label?: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, []);
 
   const share = useCallback(async () => {
     const shareUrl = url ?? window.location.href;
 
-    // Prefer native share sheet on mobile / supporting browsers.
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ url: shareUrl, title: title ?? document.title });
@@ -45,7 +42,8 @@ export function CopyLinkButton({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API not available (rare); do nothing.
     }

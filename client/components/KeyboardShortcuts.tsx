@@ -1,28 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
-const SHORTCUTS: { keys: string; label: string }[] = [
-  { keys: "⌘ K", label: "Open search" },
-  { keys: "?", label: "Show this help" },
-  { keys: "G then H", label: "Go to Home" },
-  { keys: "G then P", label: "Go to Problems" },
-  { keys: "G then L", label: "Go to Leaderboard" },
-  { keys: "G then C", label: "Go to Contests" },
-  { keys: "G then S", label: "Go to Store" },
-  { keys: "G then B", label: "Go to Blog" },
-  { keys: "Esc", label: "Close any overlay" },
-];
+const DESTINATIONS: Record<string, string> = {
+  h: "/",
+  p: "/problems",
+  l: "/leaderboard",
+  c: "/contests",
+  s: "/store",
+  b: "/blog",
+  r: "/roadmap",
+};
 
-/**
- * Global keyboard shortcuts overlay, opened with `?`.
- * Also registers go-to shortcuts (g then h/p/l/c/s/b).
- *
- * Skips activation when the user is typing in an input, textarea, or
- * contenteditable element so shortcuts never swallow keystrokes.
- */
+function isMac() {
+  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+}
+
+function shortcuts() {
+  const mod = isMac() ? "⌘" : "Ctrl+";
+  return [
+    { keys: `${mod}K`, label: "Open search" },
+    { keys: "?", label: "Show this help" },
+    { keys: "G then H", label: "Go to Home" },
+    { keys: "G then P", label: "Go to Problems" },
+    { keys: "G then L", label: "Go to Leaderboard" },
+    { keys: "G then C", label: "Go to Contests" },
+    { keys: "G then S", label: "Go to Store" },
+    { keys: "G then B", label: "Go to Blog" },
+    { keys: "Esc", label: "Close any overlay" },
+  ];
+}
+
 export function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     let gPressed = false;
@@ -38,7 +50,6 @@ export function KeyboardShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping()) return;
 
-      // ? (Shift+/ on US layout, or standalone ?)
       if (e.key === "?" && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         setOpen((o) => !o);
@@ -46,11 +57,13 @@ export function KeyboardShortcuts() {
       }
 
       if (e.key === "Escape") {
-        setOpen(false);
+        setOpen((prev) => {
+          if (prev) e.stopPropagation();
+          return false;
+        });
         return;
       }
 
-      // Two-stroke: g then letter
       if (e.key === "g" && !e.metaKey && !e.ctrlKey && !e.altKey) {
         gPressed = true;
         if (gTimer) clearTimeout(gTimer);
@@ -61,20 +74,10 @@ export function KeyboardShortcuts() {
       if (gPressed) {
         gPressed = false;
         if (gTimer) clearTimeout(gTimer);
-        const dest: Record<string, string> = {
-          h: "/",
-          p: "/problems",
-          l: "/leaderboard",
-          c: "/contests",
-          s: "/store",
-          b: "/blog",
-          r: "/roadmap",
-        };
-        const target = dest[e.key];
+        const target = DESTINATIONS[e.key];
         if (target) {
           e.preventDefault();
-          // Use native navigation to stay compatible with any router version.
-          window.location.assign(target);
+          router.push(target);
         }
       }
     };
@@ -84,9 +87,11 @@ export function KeyboardShortcuts() {
       window.removeEventListener("keydown", onKey);
       if (gTimer) clearTimeout(gTimer);
     };
-  }, []);
+  }, [router]);
 
   if (!open) return null;
+
+  const items = shortcuts();
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4" onClick={() => setOpen(false)}>
@@ -111,7 +116,7 @@ export function KeyboardShortcuts() {
           </button>
         </div>
         <ul className="divide-y px-4 py-1">
-          {SHORTCUTS.map((s) => (
+          {items.map((s) => (
             <li key={s.keys} className="flex items-center justify-between py-2.5 text-sm">
               <span className="text-muted-foreground">{s.label}</span>
               <kbd className="ml-3 shrink-0 rounded border bg-muted/60 px-2 py-0.5 font-mono text-xs">{s.keys}</kbd>
