@@ -405,7 +405,14 @@
 .sfc-ladder-step { transform-origin: bottom; animation: sfc-ladder-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .sfc-faq summary::-webkit-details-marker { display: none; }
 .sfc-faq[open] .sfc-faq-icon { transform: rotate(45deg); }
+/* 404 page: gentle floating clouds. */
+@keyframes sfc-404-float {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-8px) translateX(4px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sfc-reveal { opacity: 1; transform: none; transition: none; }
   .sfc-gradient-text, .sfc-caret, .sfc-ladder-step { animation: none; }
+  [class*="sfc-404-float"] { animation: none; }
 }
