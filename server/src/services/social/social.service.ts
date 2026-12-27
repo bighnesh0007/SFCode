@@ -103,13 +103,22 @@ export class SocialService {
     }
 
     // Rank-ups: walk each recent actor's full solve history and note when they crossed a rank.
+    // Load all solves in one query instead of one per actor (N+1).
     const table = await this.points.table();
+    const actorSet = new Set(actorIds);
+    const allSolves = (await this.submissions.firstSolves()).filter((s) => actorSet.has(s.userId));
+    const solvesByUser = new Map<string, typeof allSolves>();
+    for (const s of allSolves) {
+      let list = solvesByUser.get(s.userId);
+      if (!list) { list = []; solvesByUser.set(s.userId, list); }
+      list.push(s);
+    }
     for (const id of actorIds) {
       const a = actor(id);
       if (!a) continue;
       let total = 0;
       let level = 0;
-      for (const s of (await this.submissions.firstSolves(undefined, id)).sort((x, y) => x.at.getTime() - y.at.getTime())) {
+      for (const s of (solvesByUser.get(id) ?? []).sort((x, y) => x.at.getTime() - y.at.getTime())) {
         const c = this.catalog.get(s.slug);
         if (!c || !SCORED_TRACKS.includes(c.track)) continue;
         total += table.points(c.track, c.difficulty);
